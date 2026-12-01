@@ -9,7 +9,7 @@ import android.widget.*;
 /** Grouped native settings share one draft and a preview of the production widget layout. */
 final class BarEditor {
  static void show(Activity a,StackState target,Runnable saved){
-  StackState draft=new StackState(target.id);draft.pairedBars=target.pairedBars;draft.topBottomPair=target.topBottomPair;draft.hiddenOpacity=target.hiddenOpacity;draft.railEdge=target.railEdge;draft.railWidth=target.railWidth;draft.railOpacity=target.railOpacity;draft.showRail=target.showRail;draft.animateSwitch=target.animateSwitch;draft.buttonsOnly=target.buttonsOnly;draft.overlapBar=target.overlapBar;draft.autoContract=target.autoContract;draft.contractedWidth=target.contractedWidth;draft.contractDelaySeconds=target.contractDelaySeconds;draft.contractToCorner=target.contractToCorner;draft.cornerEnd=target.cornerEnd;draft.cornerArrows=target.cornerArrows;draft.cornerArrowSize=target.cornerArrowSize;
+  StackState draft=new StackState(target.id);draft.navFinish=target.navFinish;draft.navColor=target.navColor;draft.pairedBars=target.pairedBars;draft.topBottomPair=target.topBottomPair;draft.hiddenOpacity=target.hiddenOpacity;draft.railEdge=target.railEdge;draft.railWidth=target.railWidth;draft.railOpacity=target.railOpacity;draft.showRail=target.showRail;draft.animateSwitch=target.animateSwitch;draft.buttonsOnly=target.buttonsOnly;draft.overlapBar=target.overlapBar;draft.autoContract=target.autoContract;draft.contractedWidth=target.contractedWidth;draft.contractDelaySeconds=target.contractDelaySeconds;draft.contractToCorner=target.contractToCorner;draft.cornerEnd=target.cornerEnd;draft.cornerArrows=target.cornerArrows;draft.cornerArrowSize=target.cornerArrowSize;
   for(int id:target.children){draft.add(id);draft.setDimensions(id,target.widthPx(id),target.heightPx(id));draft.setVisualScalePercent(id,target.visualScalePercent(id));draft.setAlignment(id,target.alignment(id));if(target.shifted(id))draft.setPosition(id,target.offsetX(id),target.offsetY(id));}draft.select(target.selected);
   LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(Ui.dp(a,16),Ui.dp(a,8),Ui.dp(a,16),Ui.dp(a,8));
   Preview preview=new Preview(a,draft);root.addView(preview,new LinearLayout.LayoutParams(-1,Ui.dp(a,160)));preview.setOnClickListener(v->preview.demonstrateExpansion());
@@ -62,6 +62,7 @@ final class BarEditor {
   TextView cornerHint=Ui.text(a,appearance,"Two arrows overlay opposite corners of the selected edge. Top/bottom edges use left/right arrows; left/right edges use up/down arrows. Arrows switch widgets directly and stay visible.",14);
   TextView arrowLabel=Ui.text(a,appearance,"Corner arrow size: "+draft.cornerArrowSize+" dp",16);
   SeekBar arrowSize=slider(a,appearance,"Corner arrow size",64,draft.cornerArrowSize-16);
+  finishControls(a,appearance,draft,preview);
   final boolean[] refreshing={false};Runnable refresh=()->{
    if(refreshing[0])return;refreshing[0]=true;draft.normalize();width.setText("Expanded bar thickness: "+draft.railWidth+" dp");alpha.setText("Opacity: "+draft.railOpacity+"%");compactLabel.setText((draft.contractToCorner?"Corner square size: ":"Contracted bar thickness: ")+draft.contractedWidth+" dp");compactSize.setMax(draft.railWidth-5);compactSize.setProgress(draft.contractedWidth-4);compact.setVisibility(!draft.cornerArrows&&draft.autoContract?View.VISIBLE:View.GONE);
    for(View control:new View[]{width,thickness,buttons,overlap,automatic})control.setVisibility(draft.cornerArrows?View.GONE:View.VISIBLE);
@@ -86,7 +87,33 @@ final class BarEditor {
   dialog.setOnShowListener(d->{int height=Math.round(a.getResources().getDisplayMetrics().heightPixels*.85f);dialog.getWindow().setLayout(-1,height);});dialog.show();
   dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
    if(!draft.cornerArrows&&draft.autoContract){try{int seconds=Integer.parseInt(delay.getText().toString());if(seconds<2)throw new NumberFormatException();draft.contractDelaySeconds=seconds;}catch(NumberFormatException e){delay.setError("Enter whole seconds, 2 or more");delay.requestFocus();return;}}
-   target.pairedBars=draft.pairedBars;target.topBottomPair=draft.topBottomPair;target.hiddenOpacity=draft.hiddenOpacity;target.cornerArrows=draft.cornerArrows;target.cornerArrowSize=draft.cornerArrowSize;target.railEdge=draft.railEdge;target.railWidth=draft.railWidth;target.railOpacity=draft.railOpacity;target.showRail=draft.showRail;target.animateSwitch=draft.animateSwitch;target.buttonsOnly=draft.buttonsOnly;target.overlapBar=draft.overlapBar;target.autoContract=draft.autoContract;target.contractedWidth=draft.contractedWidth;target.contractDelaySeconds=draft.contractDelaySeconds;target.contractToCorner=draft.contractToCorner;target.cornerEnd=draft.cornerEnd;saved.run();dialog.dismiss();
+   target.navFinish=draft.navFinish;target.navColor=draft.navColor;target.pairedBars=draft.pairedBars;target.topBottomPair=draft.topBottomPair;target.hiddenOpacity=draft.hiddenOpacity;target.cornerArrows=draft.cornerArrows;target.cornerArrowSize=draft.cornerArrowSize;target.railEdge=draft.railEdge;target.railWidth=draft.railWidth;target.railOpacity=draft.railOpacity;target.showRail=draft.showRail;target.animateSwitch=draft.animateSwitch;target.buttonsOnly=draft.buttonsOnly;target.overlapBar=draft.overlapBar;target.autoContract=draft.autoContract;target.contractedWidth=draft.contractedWidth;target.contractDelaySeconds=draft.contractDelaySeconds;target.contractToCorner=draft.contractToCorner;target.cornerEnd=draft.cornerEnd;saved.run();dialog.dismiss();
+  });
+ }
+ private static void finishControls(Activity a,LinearLayout appearance,StackState draft,Preview preview){
+  Ui.text(a,appearance,"Finish",16);
+  Spinner finish=new Spinner(a);
+  finish.setContentDescription("Navigation finish");
+  finish.setAdapter(new ArrayAdapter<>(a,android.R.layout.simple_spinner_dropdown_item,
+      new String[]{"Classic","Solid colour","Glossy glass","Frosted glass"}));
+  appearance.addView(finish);
+  finish.setSelection(draft.navFinish);
+  Ui.compactButton(a,Ui.row(a,appearance),"Navigation colour",()->NavigationColorPicker.show(a,draft.navColor,color->{
+      draft.navColor=color;
+      if(draft.navFinish==StackState.DEFAULT_FINISH){
+          draft.navFinish=StackState.SOLID_FINISH;
+          finish.setSelection(draft.navFinish);
+      }
+      preview.refresh();
+  }));
+  TextView hint=Ui.text(a,appearance,"Glass finishes use translucent shading. Opacity controls how much shows through.",13);
+  finish.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+      public void onNothingSelected(AdapterView<?> parent){}
+      public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
+          draft.navFinish=position;
+          hint.setVisibility(position>=StackState.GLASS_FINISH?View.VISIBLE:View.GONE);
+          preview.refresh();
+      }
   });
  }
  private static LinearLayout panel(Activity a,LinearLayout parent){LinearLayout p=new LinearLayout(a);p.setOrientation(LinearLayout.VERTICAL);parent.addView(p,new LinearLayout.LayoutParams(-1,-2));return p;}

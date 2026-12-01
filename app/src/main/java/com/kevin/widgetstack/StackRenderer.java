@@ -123,6 +123,8 @@ final class StackRenderer {
                 root.setTextViewTextSize(button,android.util.TypedValue.COMPLEX_UNIT_DIP,s.cornerArrowSize*.7f);
                 root.setViewLayoutWidth(button,Math.max(48,s.cornerArrowSize),android.util.TypedValue.COMPLEX_UNIT_DIP);
                 root.setViewLayoutHeight(button,Math.max(48,s.cornerArrowSize),android.util.TypedValue.COMPLEX_UNIT_DIP);
+                NavigationFinish.background(root,button,s);
+                NavigationFinish.glyph(root,button,s);
                 root.setFloat(button,"setAlpha",s.railOpacity/100f);
                 root.setBoolean(button,"setEnabled",s.children.size()>1);
                 root.setOnClickPendingIntent(button,navigation(c,s.id,-1,button==R.id.previous?-1:1));
@@ -147,11 +149,14 @@ final class StackRenderer {
                 cornerMark(root,s);float inset=(Math.max(48,s.contractedWidth)-s.contractedWidth)/2f;
                 for(int margin:new int[]{RemoteViews.MARGIN_LEFT,RemoteViews.MARGIN_TOP,RemoteViews.MARGIN_RIGHT,RemoteViews.MARGIN_BOTTOM})root.setViewLayoutMargin(R.id.compact_rail,margin,inset,unit);
             }
+            NavigationFinish.background(root,R.id.compact_rail,s);
             root.setFloat(R.id.rail_frame,"setAlpha",s.railOpacity/100f);
             root.setOnClickPendingIntent(R.id.compact_rail,expandIntent(c,s.id));
             root.setDisplayedChild(R.id.bar_transition,1);
         }
         if(animate&&!moving)root.setDisplayedChild(R.id.transition,1);
+        NavigationFinish.background(root,R.id.rail,s);
+        for(int glyph:new int[]{R.id.previous,R.id.next,R.id.edit})NavigationFinish.glyph(root,glyph,s);
         root.setViewVisibility(R.id.rail,s.showRail?View.VISIBLE:View.GONE);
         root.setFloat(R.id.rail,"setAlpha",moving?1f:s.railOpacity/100f);
         root.setViewVisibility(R.id.rail_middle,s.buttonsOnly?View.GONE:View.VISIBLE);
@@ -164,6 +169,7 @@ final class StackRenderer {
         root.removeAllViews(R.id.indicators);
         for(int child:s.buttonsOnly?java.util.Collections.<Integer>emptyList():s.children){
             RemoteViews dot=new RemoteViews(c.getPackageName(),s.horizontalRail()?R.layout.indicator_horizontal:R.layout.indicator);
+            NavigationFinish.glyph(dot,R.id.dot,s);
             dot.setTextViewText(R.id.dot,child==s.selected?"●":"○");
             dot.setTextViewTextSize(R.id.dot,android.util.TypedValue.COMPLEX_UNIT_DIP,Math.min(16,s.railWidth*.7f));
             dot.setContentDescription(R.id.dot,"Widget "+(s.children.indexOf(child)+1)+(child==s.selected?", selected":""));
@@ -206,6 +212,8 @@ final class StackRenderer {
             root.setTextViewText(button,compact?"":horizontal?(previous?"↑":"↓"):(previous?"‹":"›"));
             root.setContentDescription(button,compact?"Expand navigation":previous?"Previous widget":"Next widget");
             root.setTextViewTextSize(button,android.util.TypedValue.COMPLEX_UNIT_DIP,Math.min(24,width*.7f));
+            NavigationFinish.background(root,button,s);
+            NavigationFinish.glyph(root,button,s);
             root.setFloat(button,"setAlpha",(compact?s.hiddenOpacity:s.railOpacity)/100f);
             root.setBoolean(button,"setEnabled",compact||s.children.size()>1);
             root.setOnClickPendingIntent(button,compact?expandIntent(c,s.id):navigation(c,s.id,-1,previous?-1:1));
@@ -221,6 +229,7 @@ final class StackRenderer {
         if(s.contractToCorner){root.setViewLayoutWidth(R.id.rail,s.contractedWidth,android.util.TypedValue.COMPLEX_UNIT_DIP);root.setViewLayoutHeight(R.id.rail,s.contractedWidth,android.util.TypedValue.COMPLEX_UNIT_DIP);}
         if(s.horizontalRail())root.setViewLayoutHeight(R.id.rail,s.contractedWidth,android.util.TypedValue.COMPLEX_UNIT_DIP);
         else root.setViewLayoutWidth(R.id.rail,s.contractedWidth,android.util.TypedValue.COMPLEX_UNIT_DIP);
+        NavigationFinish.background(root,R.id.rail,s);
         root.setFloat(R.id.rail,"setAlpha",s.railOpacity/100f);
         if(s.contractToCorner){
             int target=Math.max(48,s.contractedWidth);root.setViewLayoutWidth(R.id.corner_touch,target,android.util.TypedValue.COMPLEX_UNIT_DIP);root.setViewLayoutHeight(R.id.corner_touch,target,android.util.TypedValue.COMPLEX_UNIT_DIP);
@@ -230,7 +239,7 @@ final class StackRenderer {
         root.setOnClickPendingIntent(R.id.empty,PendingIntent.getActivity(c,s.id,editIntent(c,s.id),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         return root;
     }
-    private static void cornerMark(RemoteViews root,StackState s){root.setTextViewTextSize(R.id.expand_mark,android.util.TypedValue.COMPLEX_UNIT_DIP,Math.min(18,s.contractedWidth*.65f));root.setViewVisibility(R.id.expand_mark,s.contractedWidth>=12?View.VISIBLE:View.GONE);}
+    private static void cornerMark(RemoteViews root,StackState s){NavigationFinish.glyph(root,R.id.expand_mark,s);root.setTextViewTextSize(R.id.expand_mark,android.util.TypedValue.COMPLEX_UNIT_DIP,Math.min(18,s.contractedWidth*.65f));root.setViewVisibility(R.id.expand_mark,s.contractedWidth>=12?View.VISIBLE:View.GONE);}
     private static PendingIntent expandIntent(Context c,int id){
         Intent i=new Intent(c,StackControlReceiver.class).setAction(StackProvider.EXPAND).setData(Uri.parse("widgetstack://expand/"+id)).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
         return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);

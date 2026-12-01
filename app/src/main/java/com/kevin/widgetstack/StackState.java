@@ -14,6 +14,9 @@ public final class StackState {
     public static final int TOP=0, BOTTOM=1, LEFT=2, RIGHT=3;
     public int railEdge=RIGHT, railWidth=36, railOpacity=20;
     public boolean animateSwitch=false, buttonsOnly=false, overlapBar=false, autoContract=false;
+    public static final int DEFAULT_FINISH=0, SOLID_FINISH=1, GLASS_FINISH=2, FROSTED_FINISH=3;
+    public int navFinish=DEFAULT_FINISH;
+    public int navColor=0xffdae8de;
     public boolean cornerArrows=false;
     public boolean pairedBars=false;
     public boolean topBottomPair=false;
@@ -85,6 +88,8 @@ public final class StackState {
     }
     public void select(int child) { if (children.contains(child)) selected = child; }
     public void normalize() {
+        navFinish=Math.max(DEFAULT_FINISH,Math.min(FROSTED_FINISH,navFinish));
+        navColor|=0xff000000;
         hiddenOpacity=Math.max(0, Math.min(100, hiddenOpacity));
         cornerArrowSize=Math.max(16,Math.min(80,cornerArrowSize));
         if(railEdge<TOP||railEdge>RIGHT)railEdge=RIGHT;
